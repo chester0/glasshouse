@@ -167,6 +167,19 @@ bar.entities = LISTED.filter(function (e) { return e.id !== 'camera.gate'; });
 assert.strictEqual(get('picture', { token: token, id: gate.id }).code, 404);
 assert.strictEqual(get('video', { token: token, id: gate.id }).code, 404);
 assert.strictEqual(relayed.length, 2);
+// While watching another one: its events were seen among everybody's.
+reset(); start();
+events = [ev(-400, 'gate', { sub_label: 'Ada' })];
+token = watch('yard');
+get('who', { token: token });
+get('visits', { token: token, from: day.from, to: day.to, who: 'name:Ada' });
+assert.strictEqual(get('picture', { token: token, id: events[0].id }).code, 200);
+bar.entities = LISTED.filter(function (e) { return e.id !== 'camera.gate'; });
+assert.strictEqual(get('about', { token: token }).ok, true);
+assert.strictEqual(get('picture', { token: token, id: events[0].id }).code, 404);
+assert.strictEqual(get('video', { token: token, id: events[0].id }).code, 404);
+assert.strictEqual(post('switch', { token: token, to: events[0].id }).ok, false);
+assert.deepEqual(get('visits', { token: token, from: day.from, to: day.to, who: 'name:Ada' }).visits, []);
 console.log('  \u2713 a camera taken off the list is refused at once, its known events too');
 
 // Ids: only those the page was given, and only as Frigate writes them.

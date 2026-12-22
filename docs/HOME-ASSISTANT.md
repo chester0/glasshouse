@@ -199,6 +199,17 @@ The bar's colour and transparency are on the [Appearance tab](dashboard/appearan
 
 ![Home Assistant control bar settings on the Home Assistant tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
 
+#### Frigate on a camera watched full screen
+
+Where Home Assistant has the [Frigate integration](https://github.com/blakeblackshear/frigate-hass-integration), a camera opened full screen from the control bar also shows what Frigate saw. Only cameras on the control bar's list are ever asked for, named or shown.
+
+- Beside **LIVE**: who is there now, and for how long.
+- **Up** and **Down**: the next and the previous camera on the list.
+- **Left** and **Right**: the visits of the last 14 days, with pictures, Frigate's description and the day as a bar. **Up** from there chooses a person or an animal, on all the listed cameras. **OK** plays a visit, with the path walked drawn over it; there **OK** pauses and **Left** and **Right** skip 5 seconds.
+- A new visit on another listed camera shows at the lower right for 10 seconds, and **OK** goes to that camera.
+
+Two optional settings in `config.json`: `"frigateNames": {"rabbit": "Clover"}` shows a kind of animal by a name, and `"frigateBoxes": true` draws a box around what Frigate follows in the live picture.
+
 #### Home Assistant voice
 
 Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](https://www.home-assistant.io/voice_control/) hears it and acts, and its answer shows at the top of the screen over whatever is playing. LG's voice assistant is not used, so its terms need not be accepted.
