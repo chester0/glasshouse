@@ -313,6 +313,21 @@ function visitsBetween(s, who, from, to, answer) {
   });
 }
 
+/*
+ * When an event's video really ends. Frigate cuts it to whole seconds after the
+ * beginning of the recording it ends in, so the page can tell from the video's
+ * length when it begins.
+ */
+var RECORDING_S = 20;
+function cutOf(s, id, end, answer) {
+  if (!Object.prototype.hasOwnProperty.call(s.known, id) || !(end > 0)) return answer({ ok: false });
+  ha.wsCommand({ type: 'frigate/recordings/get', instance_id: INSTANCE, camera: s.known[id],
+    after: Math.floor(end - RECORDING_S), before: Math.ceil(end + RECORDING_S) }, function (err, list) {
+    var cut = err ? 0 : visits.cutAt(visits.parseJson(list), end);
+    answer(cut ? { ok: true, cut: cut } : { ok: false });
+  });
+}
+
 // One visit as the page gets it, its events known from here on.
 function forPage(s, v) {
   var from = find(listed(), v.camera);
@@ -321,7 +336,9 @@ function forPage(s, v) {
   return {
     id: v.id, picture: v.picture, name: visits.titleOf(v.label, v.name, kindNames()), camera: from ? from.name : '',
     kind: v.label !== visits.PERSON ? 'animal' : v.name ? 'known' : 'person',
-    start: v.start, end: v.end, text: v.text, clips: v.clips
+    start: v.start, end: v.end, text: v.text, clips: v.clips,
+    // How far Frigate's times for what it saw run behind this camera's recordings.
+    delay: Number((config.frigateDelays || {})[v.camera]) || 0
   };
 }
 
@@ -418,6 +435,7 @@ function handle(pathname, query, req, res, tools) {
   }
   if (what === 'now') return now(s, query.v, answer);
   if (what === 'who') return readChoices(answer);
+  if (what === 'cut') return cutOf(s, String(query.id || ''), Number(query.end), answer);
   if (what === 'visits') return visitsBetween(s, String(query.who || ''), Number(query.from), Number(query.to), answer);
   tools.send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
 }

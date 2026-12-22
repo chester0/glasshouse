@@ -118,6 +118,12 @@ assert.ok(thinned.length <= 121 && thinned.length > 50);
 assert.strictEqual(thinned[thinned.length - 1][2], T + 999, 'the last point is kept');
 console.log('  \u2713 the path walked, rounded and thinned');
 
+// Where a video that ends between two whole seconds of its recording was cut.
+var recorded = [{ start_time: 100.4, end_time: 110.4 }, { start_time: 110.4, end_time: 120.4 }];
+assert.ok(Math.abs(visits.cutAt(recorded, 115.2) - 114.4) < 0.001);
+assert.strictEqual(visits.cutAt(recorded, 130), 0);
+assert.strictEqual(visits.cutAt(null, 115), 0);
+
 // The box along the path: as tall as others were that low in the picture.
 function stood(foot, tall) { return { box: [0.4, foot - tall, 0.1, tall] }; }
 var line = visits.growth([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.35].map(function (y) { return stood(y, y / 2); })

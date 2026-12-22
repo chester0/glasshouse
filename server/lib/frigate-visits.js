@@ -149,6 +149,15 @@ function readEvents(answer, cameras, names) {
   }).map(readEvent).filter(function (e) { return e.label !== NOTHING; });
 }
 
+// The end of a video cut at end, from the recordings around it; 0 where none holds it.
+function cutAt(recordings, end) {
+  var cut = 0;
+  (Array.isArray(recordings) ? recordings : []).forEach(function (r) {
+    if (r && r.start_time <= end && r.end_time > end) cut = r.start_time + Math.floor(end - r.start_time);
+  });
+  return cut;
+}
+
 function parseJson(v) {
   if (typeof v !== 'string') return v;
   try { return JSON.parse(v); } catch (e) { return null; }
@@ -243,5 +252,6 @@ module.exports = {
   group: group,
   detectSize: detectSize,
   readBox: readBox,
-  growth: growth
+  growth: growth,
+  cutAt: cutAt
 };

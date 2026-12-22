@@ -248,6 +248,26 @@ var all = get('visits', { token: token, from: day.from, to: day.to }).visits;
 assert.deepEqual(all.map(function (v) { return [v.name, v.kind]; }), [['', 'person'], ['Clover', 'animal']]);
 console.log('  \u2713 the choices come from the last days\' events, on every listed camera');
 
+// How far Frigate's times run behind each camera, and where a visit's video really ends.
+reset(); start({ frigateDelays: { yard: 0.9 } });
+events = [ev(-600, 'yard')];
+token = watch('yard');
+get('about', { token: token });
+assert.strictEqual(get('visits', { token: token, from: NOW - 3600, to: NOW }).visits[0].delay, 0.9);
+var askEvents = ha.wsCommand;
+ha.wsCommand = function (m, cb) {
+  asked.push(m);
+  cb('', JSON.stringify([{ start_time: NOW - 595.75, end_time: NOW - 585.75 }]));
+};
+var seen = events[0].id, count = asked.length;
+assert.deepEqual(get('cut', { token: token, id: seen, end: NOW - 590 }), { ok: true, cut: NOW - 590.75 });
+assert.strictEqual(asked[count].camera, 'yard', 'asked of the camera it was on');
+count = asked.length;
+assert.strictEqual(get('cut', { token: token, id: 'never-offered', end: NOW - 590 }).ok, false);
+assert.strictEqual(asked.length, count, 'nothing is asked for a visit the page was not given');
+ha.wsCommand = askEvents;
+console.log('  \u2713 the times a replay needs, for the visits it was given alone');
+
 // Who is there now: those who came before, then as they come, are named and go.
 reset(); start();
 var sleeper = ev(-600, 'yard', { label: 'dog', end_time: null });
