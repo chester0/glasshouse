@@ -14,7 +14,8 @@
   var NOW_WAIT_MS = 15000;  // the server answers unchanged after 10 s
   var HINT_MS = 7000;
   var NOTE_MS = 10000;
-  var BOX_OLD_S = 2;
+  // Frigate tells of somebody who stands still every 5 s, and of the end at once.
+  var BOX_OLD_S = 6;
   var MOST_HERE = 3;
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
