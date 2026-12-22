@@ -14,8 +14,8 @@
   var NOW_WAIT_MS = 15000;  // the server answers unchanged after 10 s
   var HINT_MS = 7000;
   var NOTE_MS = 10000;
-  // Frigate tells of somebody who stands still every 5 s, and of the end at once.
-  var BOX_OLD_S = 6;
+  // A box shows who it is, then leaves the picture clear.
+  var BOX_S = 4;
   var MOST_HERE = 3;
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -185,16 +185,16 @@
       boxLayer.textContent = '';
       if (!about || !about.boxes || mode === 'replay') return;
       var now = Date.now() / 1000, size = host.pictureSize(), at = pictureOnScreen(size.w, size.h), oldest = now;
-      list = list.filter(function (b) { return now - b.at <= BOX_OLD_S; });
+      list = list.filter(function (b) { return now - b.from <= BOX_S; });
       list.forEach(function (b) {
         var s = el('div', 'fg-box', boxLayer).style;
         s.left = Math.round(at.left + b.box[0] * at.width) + 'px';
         s.top = Math.round(at.top + b.box[1] * at.height) + 'px';
         s.width = Math.round((b.box[2] - b.box[0]) * at.width) + 'px';
         s.height = Math.round((b.box[3] - b.box[1]) * at.height) + 'px';
-        oldest = Math.min(oldest, b.at);
+        oldest = Math.min(oldest, b.from);
       });
-      if (list.length) boxTimer = setTimeout(function () { drawBoxes(list); }, Math.max(50, (oldest + BOX_OLD_S - now) * 1000 + 20));
+      if (list.length) boxTimer = setTimeout(function () { drawBoxes(list); }, Math.max(50, (oldest + BOX_S - now) * 1000 + 20));
     }
 
     /* ---- What is up: the live picture, the visits, or a visit's video ---- */

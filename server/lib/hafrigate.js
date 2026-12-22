@@ -237,7 +237,8 @@ function onHere(s, after, over) {
 function keepBox(s, after) {
   sizes[s.cam] = visits.detectSize(after) || sizes[s.cam];
   var box = visits.readBox(after, sizes[s.cam]);
-  if (box) s.boxes[after.id] = { box: box, at: after.frame_time };
+  // from: when this screen first had it, since the box shows for the first moments only.
+  if (box) s.boxes[after.id] = { box: box, at: after.frame_time, from: (s.boxes[after.id] || {}).from || nowS() };
 }
 
 // A visit that began while watching, told of once; a name that comes later is added.
