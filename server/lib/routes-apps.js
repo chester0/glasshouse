@@ -22,6 +22,8 @@ var fromTV = null;
 var haCameraModule = null;
 /** @type {typeof import('./haentity') | null} */
 var haEntityModule = null;
+/** @type {typeof import('./hafrigate') | null} */
+var haFrigateModule = null;
 /** @type {typeof import('./havoice') | null} */
 var haVoiceModule = null;
 /** @type {typeof import('./home') | null} */
@@ -66,6 +68,7 @@ function init(ctx) {
   if (ctx.fromTV !== undefined) fromTV = ctx.fromTV;
   if (ctx.haCameraModule !== undefined) haCameraModule = ctx.haCameraModule;
   if (ctx.haEntityModule !== undefined) haEntityModule = ctx.haEntityModule;
+  if (ctx.haFrigateModule !== undefined) haFrigateModule = ctx.haFrigateModule;
   if (ctx.haVoiceModule !== undefined) haVoiceModule = ctx.haVoiceModule;
   if (ctx.homeModule !== undefined) homeModule = ctx.homeModule;
   if (ctx.homeScreenModule !== undefined) homeScreenModule = ctx.homeScreenModule;
@@ -352,6 +355,10 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   // in config.json, which the page never sees.
   if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    // What Frigate knows of the camera watched (lib/hafrigate.js).
+    if (haFrigateModule && pathname.indexOf(haFrigateModule.PREFIX) === 0) {
+      return haFrigateModule.handle(pathname, u.query || {}, req, res, { send: send, readJsonBody: readJsonBody });
+    }
     // A file of the HLS stream, asked for by the TV's player with the card's
     // token in the path, as the playlists name their files relative to it.
     var hlsPath = /^\/api\/hacamera\/hls\/([0-9a-f]+)\/(.+)$/.exec(pathname);

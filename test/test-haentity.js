@@ -527,6 +527,60 @@ function testCameraWebRtc(done) {
   });
 }
 
+// A picture or video of Home Assistant's API, asked for with the token, which
+// is not handed on; a player's range goes through both ways, a redirect does not.
+function testFileRelay(done) {
+  var seen = [];
+  var srv = http.createServer(function (req, res) {
+    seen.push({ url: req.url, auth: req.headers.authorization, range: req.headers.range });
+    if (req.url === '/api/moved.jpg') { res.writeHead(302, { Location: 'http://127.0.0.1:1/api/x' }); return res.end(); }
+    if (req.headers.range) {
+      res.writeHead(206, { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes 1-2/4', 'Accept-Ranges': 'bytes', 'Content-Length': 2 });
+      return res.end('bc');
+    }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': 4 });
+    res.end('abcd');
+  });
+  var relay = http.createServer(function (req, res) { haEntity.relayFile(req.url, req, res); });
+  function fetch(path, headers, cb) {
+    http.get({ host: '127.0.0.1', port: relay.address().port, path: path, headers: headers, agent: false }, function (res) {
+      var text = '';
+      res.on('data', function (c) { text += c; });
+      res.on('end', function () { cb(res, text); });
+    });
+  }
+  srv.listen(0, '127.0.0.1', function () {
+    relay.listen(0, '127.0.0.1', function () {
+      haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+      fetch('/api/frigate/notifications/1.2-a/thumbnail.jpg', {}, function (res, text) {
+        assert.strictEqual(res.statusCode, 200);
+        assert.strictEqual(text, 'abcd');
+        assert.strictEqual(res.headers['content-type'], 'image/jpeg');
+        assert.strictEqual(seen[0].auth, 'Bearer tok');
+        assert.strictEqual(JSON.stringify(res.headers).indexOf('tok'), -1);
+        fetch('/api/x/clip.mp4', { Range: 'bytes=1-2' }, function (part, bytes) {
+          assert.strictEqual(part.statusCode, 206);
+          assert.strictEqual(bytes, 'bc');
+          assert.strictEqual(part.headers['content-range'], 'bytes 1-2/4');
+          assert.strictEqual(seen[1].range, 'bytes=1-2');
+          fetch('/api/moved.jpg', {}, function (moved) {
+            assert.strictEqual(moved.statusCode, 502, 'the token follows no redirect');
+            fetch('/api/x/../states', {}, function (odd) {
+              assert.strictEqual(odd.statusCode, 404);
+              assert.strictEqual(seen.length, 3, 'and nothing is asked for a path that climbs');
+              console.log('  \u2713 a file of Home Assistant\'s API is relayed with the token kept here');
+              haEntity.init({ config: {} });
+              relay.close();
+              srv.close();
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
 // Home Assistant voice: one Assist run from speech. Audio sent before
 // run-start is held and goes out after it, headed by the handler id, the
 // empty frame ends the speech, and the pipeline's events are handed on.
@@ -1025,7 +1079,9 @@ server.listen(0, '127.0.0.1', function () {
                                                                 testCameraHls(function () {
                                                                   testCameraWebRtc(function () {
                                                                     testAssistRun(function () {
-                                                                      console.log('ALL test-haentity.js assertions passed!');
+                                                                      testFileRelay(function () {
+                                                                        console.log('ALL test-haentity.js assertions passed!');
+                                                                      });
                                                                     });
                                                                   });
                                                                 });

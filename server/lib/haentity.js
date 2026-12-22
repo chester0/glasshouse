@@ -391,9 +391,11 @@ function cameraHls(entityId, cb) {
 
 /*
  * A command over the socket that answers once: cb('', result) or cb(why).
+ * Returns the message's id, 0 where it was not sent.
  */
+var NO_SOCKET = 'no websocket connection to Home Assistant';
 function wsCommand(message, cb) {
-  if (!ws || !wsAuthed) return cb('no websocket connection to Home Assistant');
+  if (!ws || !wsAuthed) { cb(NO_SOCKET); return 0; }
   var id = wsNextId++;
   wsCalls[id] = {
     cb: cb,
@@ -406,6 +408,7 @@ function wsCommand(message, cb) {
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
   message.id = id;
   wsSend(ws, message);
+  return id;
 }
 
 // Subscriptions that send events after their result (camera/webrtc/offer), by id.
@@ -420,26 +423,40 @@ var wsSubs = {};
  * Returns stop(), which ends the subscription.
  */
 function cameraWebRtc(entityId, offer, onEvent) {
-  if (!ws || !wsAuthed) { onEvent({ type: 'error', message: 'no websocket connection to Home Assistant' }); return function () {}; }
-  var id = wsNextId++;
+  return wsSubscribe({ type: 'camera/webrtc/offer', entity_id: entityId, offer: offer }, onEvent, {
+    unsubscribe: function (id) { return { type: 'unsubscribe_events', subscription: id }; }
+  });
+}
+
+/*
+ * A subscription over the socket. onEvent(ev) gets each event as Home
+ * Assistant sends it, { type: 'error', message } where it is refused, and
+ * { type: 'closed', message } when the socket goes. how: unsubscribe(id), the
+ * message that ends it, and onReady() once Home Assistant took it.
+ * Returns stop().
+ */
+function wsSubscribe(message, onEvent, how) {
+  if (!ws || !wsAuthed) { onEvent({ type: 'error', message: NO_SOCKET }); return function () {}; }
   var live = true;
-  wsSubs[id] = onEvent;
-  wsCalls[id] = {
-    cb: function (err) { if (err && live) { live = false; delete wsSubs[id]; onEvent({ type: 'error', message: err }); } },
-    timer: setTimeout(function () {
-      if (!wsCalls[id]) return;
-      var call = wsCalls[id];
-      delete wsCalls[id];
-      call.cb('Home Assistant did not take the WebRTC offer within ' + WS_CALL_MS + ' ms');
-    }, WS_CALL_MS)
+  var id = wsCommand(message, function (err) {
+    if (!live) return;
+    if (!err) { if (how.onReady) how.onReady(); return; }
+    live = false;
+    delete wsSubs[id];
+    onEvent({ type: 'error', message: err });
+  });
+  wsSubs[id] = function (ev) {
+    if (ev && ev.type === 'closed') live = false;
+    onEvent(ev);
   };
-  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
-  wsSend(ws, { id: id, type: 'camera/webrtc/offer', entity_id: entityId, offer: offer });
   return function stop() {
     if (!live) return;
     live = false;
     delete wsSubs[id];
-    if (ws && wsAuthed) wsSend(ws, { id: wsNextId++, type: 'unsubscribe_events', subscription: id });
+    if (!ws || !wsAuthed) return;
+    var bye = how.unsubscribe(id);
+    bye.id = wsNextId++;
+    wsSend(ws, bye);
   };
 }
 
@@ -600,10 +617,28 @@ function relayHls(folder, file, query, req, res) {
   ['_HLS_msn', '_HLS_part'].forEach(function (k) {
     if (query && /^\d{1,9}$/.test(String(query[k]))) q.push(k + '=' + query[k]);
   });
-  var parsed = url.parse(cfg.url + folder + file + (q.length ? '?' + q.join('&') : ''));
+  relay(folder + file + (q.length ? '?' + q.join('&') : ''), {}, res);
+}
+
+/*
+ * Relays a picture or video of Home Assistant's API to res, asked for with the
+ * token, which stays here. apiPath is the caller's own, never the page's.
+ */
+function relayFile(apiPath, req, res) {
+  if (!configured() || !/^\/api\/[A-Za-z0-9_.\/-]+$/.test(apiPath) || apiPath.indexOf('..') !== -1) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('not found');
+  }
+  var headers = { 'Authorization': 'Bearer ' + cfg.token };
+  if (req.headers && req.headers.range) headers.Range = req.headers.range;
+  relay(apiPath, headers, res);
+}
+
+function relay(apiPath, headers, res) {
+  var parsed = url.parse(cfg.url + apiPath);
   var isHttps = parsed.protocol === 'https:';
   /** @type {https.RequestOptions} */
-  var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
+  var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET', headers: headers };
   if (isHttps) {
     reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
     if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
@@ -617,8 +652,10 @@ function relayHls(folder, file, query, req, res) {
     var coding = String(up.headers['content-encoding'] || '').toLowerCase();
     var body = coding === 'gzip' ? up.pipe(zlib.createGunzip()) : coding === 'deflate' ? up.pipe(zlib.createInflate()) : up;
     if (body === up && up.headers['content-length']) headers['Content-Length'] = up.headers['content-length'];
+    if (body === up && up.headers['accept-ranges']) headers['Accept-Ranges'] = up.headers['accept-ranges'];
+    if (body === up && up.headers['content-range']) headers['Content-Range'] = up.headers['content-range'];
     body.on('error', function () { res.end(); });
-    res.writeHead(up.statusCode === 200 ? 200 : up.statusCode === 404 ? 404 : 502, headers);
+    res.writeHead([200, 206, 404].indexOf(up.statusCode) !== -1 ? up.statusCode : 502, headers);
     body.pipe(res);
   });
   // Home Assistant holds the first playlist until the stream's first segment
@@ -1463,6 +1500,9 @@ module.exports = {
   cameraWebRtcConfig: cameraWebRtcConfig,
   cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
+  relayFile: relayFile,
+  wsCommand: wsCommand,
+  wsSubscribe: wsSubscribe,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

@@ -78,6 +78,7 @@ var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
+var haFrigate = require('./lib/hafrigate');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
 var compat = require('./lib/compat');
@@ -940,6 +941,7 @@ haCamera.init({
   busSubscribe: lunaTransport.busSubscribe,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
+  onEnd: function (token) { haFrigate.end(token); },
   webos: telemetry.detectWebosVersion(),
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
@@ -1037,6 +1039,7 @@ haBar.init({
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   }
 });
+haFrigate.init({ haEntity: haEntity, bar: haBar, camera: haCamera, config: CONFIG, hour12: clockFormat.hour12 });
 screensavers.init({
   luna: luna,
   hour12: clockFormat.hour12,
@@ -1596,6 +1599,7 @@ routes.init({
   inputBanner: inputBanner,
   ask: askQuestion,
   haCamera: haCamera,
+  haFrigate: haFrigate,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,

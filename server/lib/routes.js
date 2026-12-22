@@ -152,6 +152,8 @@ var inputBannerModule = null;
 var askModule = null;
 /** @type {typeof import('./hacamera')} */
 var haCameraModule = null;
+/** @type {typeof import('./hafrigate')} */
+var haFrigateModule = null;
 /** @type {typeof import('./updater')} */
 var updaterModule = null;
 /** @type {typeof import('./logs')} */
@@ -1977,6 +1979,7 @@ function init(opts) {
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
   if (opts.haCamera) haCameraModule = opts.haCamera;
+  if (opts.haFrigate) haFrigateModule = opts.haFrigate;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
   debugConfigured = !!opts.debugConfigured;
@@ -2053,6 +2056,7 @@ function init(opts) {
     haBarModule: haBarModule,
     haCameraModule: haCameraModule,
     haEntityModule: haEntityModule,
+    haFrigateModule: haFrigateModule,
     haVoiceModule: haVoiceModule,
     handleSonos: handleSonos,
     handleSoundbar: handleSoundbar,
