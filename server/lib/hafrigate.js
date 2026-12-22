@@ -307,7 +307,7 @@ function visitsBetween(s, who, from, to, answer) {
   fetchEvents(query, from - MARGIN_S, to + MARGIN_S, function (more) { events = events.concat(more); }, function (err) {
     if (err) return answer({ ok: false, error: err });
     if (kind) events = events.filter(function (e) { return e.label === kind; });
-    answer({ ok: true, visits: visits.group(events).filter(function (v) {
+    answer({ ok: true, visits: visits.group(events, choices.lines).filter(function (v) {
       return v.start >= from && v.start < to;
     }).map(function (v) { return forPage(s, v); }) });
   });
@@ -334,14 +334,16 @@ function readChoices(answer) {
   var key = listedNames().join(' ');
   if (choices.key === key && choices.waiting) return choices.waiting.push(answer);
   if (choices.key === key && choices.at && Date.now() - choices.at < CHOICES_MS) return answer({ ok: true, choices: choices.list });
-  var mine = choices = { key: key, at: 0, list: [], waiting: [answer] };
-  var counts = {}, titles = {}, now = nowS();
+  var mine = choices = { key: key, at: 0, list: [], waiting: [answer], lines: choices.lines };
+  var counts = {}, titles = {}, seen = {}, now = nowS();
   function count(who, title) {
     counts[who] = (counts[who] || 0) + 1;
     titles[who] = title;
   }
   fetchEvents({ cameras: listedNames(), labels: visits.kinds(kindNames()), has_clip: true }, now - DAYS * DAY_S, now + 60, function (events) {
     events.forEach(function (e) {
+      var place = e.camera + ' ' + e.label;
+      (seen[place] = seen[place] || []).push(e);
       if (e.name) count('name:' + e.name, e.name);
       if (e.label !== visits.PERSON) count('kind:' + e.label, visits.titleOf(e.label, '', kindNames()));
     });
@@ -349,7 +351,11 @@ function readChoices(answer) {
     mine.list = Object.keys(counts).sort(function (a, b) {
       return (a.indexOf('name:') - b.indexOf('name:')) * -1 || counts[b] - counts[a];
     }).map(function (who) { return { who: who, name: titles[who] }; });
-    if (!err) mine.at = Date.now();
+    if (!err) {
+      mine.at = Date.now();
+      mine.lines = {};
+      Object.keys(seen).forEach(function (place) { mine.lines[place] = visits.growth(seen[place]); });
+    }
     var waiting = mine.waiting;
     mine.waiting = null;
     waiting.forEach(function (f) { f(err ? { ok: false, error: err } : { ok: true, choices: mine.list }); });

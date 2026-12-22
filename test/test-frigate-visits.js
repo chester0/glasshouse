@@ -118,6 +118,21 @@ assert.ok(thinned.length <= 121 && thinned.length > 50);
 assert.strictEqual(thinned[thinned.length - 1][2], T + 999, 'the last point is kept');
 console.log('  \u2713 the path walked, rounded and thinned');
 
+// The box along the path: as tall as others were that low in the picture.
+function stood(foot, tall) { return { box: [0.4, foot - tall, 0.1, tall] }; }
+var line = visits.growth([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.35].map(function (y) { return stood(y, y / 2); })
+  .concat(stood(1, 0.1), stood(0.5, 0.9), { box: null }));
+assert.ok(Math.abs(line[0] - 0.5) < 0.01 && Math.abs(line[1]) < 0.01, 'cut-off and odd ones do not count: ' + line);
+assert.strictEqual(visits.growth([stood(0.5, 0.2), stood(0.9, 0.4)]), null, 'too few to tell');
+function walked(box, lines) {
+  return visits.group(visits.readEvents([{ id: T + '.1-abc', camera: 'yard', label: 'person', start_time: T, end_time: T + 9, has_clip: true,
+    data: { box: box, path_data: [[[0.5, 0.4], T], [[0.5, 0.8], T + 5]] } }], ['yard']), lines)[0].clips[0].path;
+}
+assert.deepEqual(walked([0.45, 0.4, 0.1, 0.4], { 'yard person': line }), [[0.5, 0.4, T, 0.05, 0.2], [0.5, 0.8, T + 5, 0.1, 0.4]]);
+assert.deepEqual(walked([0.45, 0.4, 0.1, 0.4]), [[0.5, 0.4, T, 0.1, 0.4], [0.5, 0.8, T + 5, 0.1, 0.4]], 'one size until that is known');
+assert.deepEqual(walked([0.45, 'x', 0.1, 0.4]), [[0.5, 0.4, T], [0.5, 0.8, T + 5]]);
+console.log('  \u2713 the box along the way, smaller further off');
+
 // The box in the subscription is in pixels of the detection picture, whose
 // size shows from a path point of the same frame.
 var after = { frame_time: T, box: [100, 50, 300, 360], path_data: [[[0.3125, 1], T]] };

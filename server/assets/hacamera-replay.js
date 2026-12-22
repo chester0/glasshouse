@@ -1,9 +1,10 @@
 /*
  * A visit's video, full screen: hacamera-clip.js draws it, or the page's
- * <video> plays it on a TV without WebCodecs (hacamera-frigate.js starts it, the live stream stopped): REPLAY and the time it shows in place
- * of LIVE, a thin line for how far it is, and the path Frigate saw walked,
- * drawn over it in step. A visit of several events plays their videos one
- * after another. Strict ES5: the TV's own browser runs it.
+ * <video> plays it on a TV without WebCodecs (hacamera-frigate.js starts it,
+ * the live stream stopped). REPLAY and the time it shows in place of LIVE, a
+ * thin line for how far it is, and a box around who is there with the way they
+ * came, drawn over it in step. A visit of several events plays their videos
+ * one after another. Strict ES5: the TV's own browser runs it.
  */
 (function () {
   var SKIP_S = 5;
@@ -13,6 +14,8 @@
   var FRAME_MS = 66;
   var TRAIL_S = 8;
   var MIN_POINTS = 3;
+  // The box stays this long after the last place known: by then they are gone.
+  var BOX_AFTER_S = 3;
   var MAX_WHOLE_BYTES = 48 * 1024 * 1024;
   // Frigate cuts a video without encoding it anew, so it starts at the last
   // whole picture before the event: some moments early, and as many more as
@@ -35,10 +38,16 @@
     for (var i = 1; i < path.length; i++) {
       if (path[i][2] <= time) continue;
       var a = path[i - 1], b = path[i], part = (time - a[2]) / (b[2] - a[2]);
-      return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, time];
+      return a.map(function (v, j) { return j === 2 ? time : v + (b[j] - v) * part; });
     }
-    var last = path[path.length - 1];
-    return [last[0], last[1], time];
+    var last = path[path.length - 1].slice();
+    last[2] = time;
+    return last;
+  }
+  // The box around them at that time as left, top, width, height, or null.
+  function boxAt(path, time) {
+    var here = path.length && time <= path[path.length - 1][2] + BOX_AFTER_S ? placeAt(path, time) : null;
+    return here && here[3] > 0 ? [here[0] - here[3] / 2, here[1] - here[4], here[3], here[4]] : null;
   }
   // The way there over the last TRAIL_S, the oldest first, ending where they are.
   function trailAt(path, time) {
@@ -75,29 +84,30 @@
       var path = current().path || [];
       var g = canvas.getContext('2d');
       g.clearRect(0, 0, PATH_W, PATH_H);
-      if (path.length < MIN_POINTS) return;
-      var trail = trailAt(path, time);
-      if (!trail.length) return;
       var at = ui.pictureOnScreen(video.videoWidth, video.videoHeight), scale = PATH_W / 1920;
-      function x(p) { return (at.left + p[0] * at.width) * scale; }
-      function y(p) { return (at.top + p[1] * at.height) * scale; }
-      g.lineWidth = 4;
+      function x(share) { return (at.left + share * at.width) * scale; }
+      function y(share) { return (at.top + share * at.height) * scale; }
+      var trail = path.length < MIN_POINTS ? [] : trailAt(path, time);
+      g.lineWidth = 3;
       g.lineCap = 'round';
       for (var i = 1; i < trail.length; i++) {
-        g.strokeStyle = 'rgba(255,255,255,' + (0.85 * (1 - (time - trail[i][2]) / TRAIL_S)).toFixed(2) + ')';
+        g.strokeStyle = 'rgba(255,255,255,' + (0.6 * (1 - (time - trail[i][2]) / TRAIL_S)).toFixed(2) + ')';
         g.beginPath();
-        g.moveTo(x(trail[i - 1]), y(trail[i - 1]));
-        g.lineTo(x(trail[i]), y(trail[i]));
+        g.moveTo(x(trail[i - 1][0]), y(trail[i - 1][1]));
+        g.lineTo(x(trail[i][0]), y(trail[i][1]));
         g.stroke();
       }
-      var here = trail[trail.length - 1];
-      g.fillStyle = '#fff';
+      var box = boxAt(path, time);
+      if (!box) return;
+      var left = x(Math.max(0, box[0])), top = y(Math.max(0, box[1]));
+      var width = x(Math.min(1, box[0] + box[2])) - left, height = y(Math.min(1, box[1] + box[3])) - top;
+      // White on a dark edge: seen on snow and at night.
       g.strokeStyle = 'rgba(0,0,0,.6)';
+      g.lineWidth = 4;
+      g.strokeRect(left, top, width, height);
+      g.strokeStyle = '#fff';
       g.lineWidth = 2;
-      g.beginPath();
-      g.arc(x(here), y(here), 8, 0, 2 * Math.PI);
-      g.fill();
-      g.stroke();
+      g.strokeRect(left, top, width, height);
     }
     function drawProgress() {
       var all = 0, before = 0;
@@ -288,5 +298,5 @@
     };
   }
 
-  window.CameraReplay = { create: create, leadOf: leadOf, placeAt: placeAt, trailAt: trailAt };
+  window.CameraReplay = { create: create, leadOf: leadOf, placeAt: placeAt, boxAt: boxAt, trailAt: trailAt };
 })();
