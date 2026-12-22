@@ -93,6 +93,8 @@ var tvAppFn = null;
 var haReadyFn = function () { return true; };
 // Called as a card goes up: the TV shows one overlay of this kind at a time.
 var onShowFn = function () {};
+/** @type {function(string): void} */
+var onEndFn = function () {};
 /** @type {function(Object): void} */
 var publishFn = function () {};
 // The TV's webOS version's major number, for videoOnTv().
@@ -188,6 +190,7 @@ function finish(eventType, choice) {
   clearTimeout(silence);
   silence = null;
   letGo();
+  onEndFn(c.token);
   // A card opened from the bar is the viewer's own: Home Assistant asked for none.
   if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
@@ -269,6 +272,15 @@ function warm() {
   if (!pending && lunaFn) startAhead(function () {});
 }
 
+// The card waiting from now on, with a token of its own, in place of any other.
+function stand(c) {
+  finish('replaced');
+  c.seq = ++seq;
+  c.token = crypto.randomBytes(16).toString('hex');
+  pending = c;
+  armBackstop(c);
+}
+
 // Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
 function show(raw, cb, quiet) {
   cb = cb || function () {};
@@ -288,14 +300,10 @@ function show(raw, cb, quiet) {
     return cb({ ok: false, error: 'a camera is being watched' });
   }
   onShowFn();
-  finish('replaced');
   var c = parsed.card;
   if (quiet) c.quiet = true;
   if (watched(c) && blackouts() >= BLACKOUTS) c.video = false;
-  c.seq = ++seq;
-  c.token = crypto.randomBytes(16).toString('hex');
-  pending = c;
-  armBackstop(c);
+  stand(c);
 
   function go() {
     launch(c, function (ok, r) {
@@ -331,11 +339,32 @@ function show(raw, cb, quiet) {
  * screen, for WATCH_TIMEOUT_S unless closed first.
  */
 var WATCH_ID = 'habar';
-function watch(camera, title, full, cb) {
-  show({
+function watchCard(camera, title, full) {
+  return {
     id: WATCH_ID, camera: camera, title: title, size: full ? 'full' : 'large',
     position: 'top-right', timeout: WATCH_TIMEOUT_S
-  }, cb, true);
+  };
+}
+function watch(camera, title, full, cb) {
+  show(watchCard(camera, title, full), cb, true);
+}
+
+// Whether the token's card is a camera opened to watch full screen.
+function watchingFull(token) {
+  return tokenMatches(token) && !!pending.quiet && pending.size === 'full';
+}
+
+/*
+ * Another camera in the page that is watching one full screen: the new card's
+ * token, for that page to go on with, or ''. The app is not launched again.
+ */
+function watchOther(token, camera, title) {
+  if (!watchingFull(token)) return '';
+  var c = parse(watchCard(camera, title, true), WATCH_TIMEOUT_S).card;
+  if (!c || !c.camera) return '';
+  c.quiet = true;
+  stand(c);
+  return c.token;
 }
 
 /*
@@ -553,9 +582,9 @@ function answer(token, choice, how) {
 /*
  * opts: luna (call), tvApp(action, cb) the app's install script,
  * publish(event) what became of the card, to MQTT, haReady() whether Home
- * Assistant's API is set up, onShow() as a card goes up, webos the TV's
- * webOS version, stateFile where the blackouts are kept, software() the TV's
- * software version, or '' while unknown.
+ * Assistant's API is set up, onShow() as a card goes up, onEnd(token) as one
+ * ends, webos the TV's webOS version, stateFile where the blackouts are kept,
+ * software() the TV's software version, or '' while unknown.
  */
 function init(opts) {
   opts = opts || {};
@@ -570,6 +599,7 @@ function init(opts) {
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
   if (opts.stateFile) stateFile = opts.stateFile;
   if (typeof opts.software === 'function') softwareFn = opts.software;
+  if (typeof opts.onEnd === 'function') onEndFn = opts.onEnd;
   if (opts.webos) webosMajor = parseInt(String(opts.webos), 10) || 0;
 }
 
@@ -585,6 +615,8 @@ module.exports = {
   parse: parse,
   show: show,
   watch: watch,
+  watchingFull: watchingFull,
+  watchOther: watchOther,
   warm: warm,
   videoOnTv: videoOnTv,
   canvasVideoOnTv: canvasVideoOnTv,

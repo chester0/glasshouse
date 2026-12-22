@@ -83,6 +83,7 @@ var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
+var haFrigate = require('./lib/hafrigate');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
 var inputApps = require('./lib/inputapps');
@@ -960,6 +961,7 @@ haCamera.init({
   busSubscribe: lunaTransport.busSubscribe,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
+  onEnd: function (token) { haFrigate.end(token); },
   webos: telemetry.detectWebosVersion(),
   stateFile: path.join(__dirname, 'hacamera.json'),
   software: function () { return CONFIG.device && CONFIG.device.sw_version; },
@@ -1109,6 +1111,7 @@ haBar.init({
 });
 // The Now playing card over the screen saver: written into it again when it is switched on or off.
 nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
+haFrigate.init({ haEntity: haEntity, bar: haBar, camera: haCamera, config: CONFIG, hour12: clockFormat.hour12 });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -1704,6 +1707,7 @@ routes.init({
   inputApps: inputApps,
   ask: askQuestion,
   haCamera: haCamera,
+  haFrigate: haFrigate,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,
