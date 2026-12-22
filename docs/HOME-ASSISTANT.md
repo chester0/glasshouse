@@ -205,10 +205,10 @@ Where Home Assistant has the [Frigate integration](https://github.com/blakeblack
 
 - Beside **LIVE**: who is there now, and for how long.
 - **Up** and **Down**: the next and the previous camera on the list.
-- **Left** and **Right**: the visits of the last 14 days, with pictures, Frigate's description and the day as a bar. **Up** from there chooses a person or an animal, on all the listed cameras. **OK** plays a visit, with the path walked drawn over it; there **OK** pauses and **Left** and **Right** skip 5 seconds.
+- **Left** and **Right**: the visits of the last 14 days, with pictures, Frigate's description and the day as a bar. **Up** from there chooses a person or an animal, on all the listed cameras. **OK** plays a visit, with a box around who it is for the first 4 seconds; there **OK** pauses and **Left** and **Right** skip 5 seconds.
 - A new visit on another listed camera shows at the lower right for 10 seconds, and **OK** goes to that camera.
 
-Two optional settings in `config.json`: `"frigateNames": {"rabbit": "Clover"}` shows a kind of animal by a name, and `"frigateBoxes": true` draws a box around what Frigate follows in the live picture.
+Two optional settings in `config.json`: `"frigateNames": {"rabbit": "Clover"}` shows a kind of animal by a name, and `"frigateBoxes": true` draws a box around what Frigate finds in the live picture, for the first 4 seconds.
 
 #### Home Assistant voice
 

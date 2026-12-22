@@ -285,14 +285,18 @@ function run() {
   // The answer that would have started the live stream comes too late.
   p.answer('stream-types', { ok: true, types: ['hls', 'web_rtc'] });
   assert.strictEqual(p.waiting('webrtc').length + p.waiting('hls').length, 0, 'and starts nothing');
-  vid.duration = Infinity; vid.currentTime = 6.5; vid.videoWidth = 1280; vid.videoHeight = 720;
+  vid.duration = Infinity; vid.currentTime = 4; vid.videoWidth = 1280; vid.videoHeight = 720;
   vid.onloadeddata();
   assert.strictEqual(vid.style.display, 'block');
   assert.ok(p.up('fg-caption') && /^Ada \u00b7 11:00\|Ada came by\.$|^Bo \u00b7 08:40\|Bo came by\.$/.test(p.one('fg-caption').textContent), p.one('fg-caption').textContent);
   assert.ok(p.one('fg-tag').textContent === 'Bo' && p.one('fg-tag').style.display === 'block', 'the box says who');
-  assert.ok(/^REPLAY\s+Today 08:40:05$/.test(p.one('fg-badge').textContent), p.one('fg-badge').textContent);
+  assert.ok(/^REPLAY\s+Today 08:40:02$/.test(p.one('fg-badge').textContent), p.one('fg-badge').textContent);
   var around = p.one('fg-path').draws.filter(function (d) { return d[0] === 'strokeRect'; })[0];
-  assert.deepEqual(around.slice(1).map(Math.round), [336, 162, 96, 108], 'the box is where they were 5 s into the visit');
+  assert.deepEqual(around.slice(1).map(Math.round), [240, 162, 96, 108], 'the box is where they were 2.5 s into the visit');
+  vid.currentTime = 6.5;
+  p.one('fg-path').draws.length = 0;
+  p.wait(100);
+  assert.ok(p.one('fg-tag').style.display === 'none' && !p.one('fg-path').draws.some(function (d) { return d[0] === 'strokeRect' || d[0] === 'stroke'; }), 'after 4 s the picture is clear');
   // Skipping: within what the player can reach, else with the whole video taken.
   vid.seekable = { length: 1, start: function () { return 0; }, end: function () { return 60; } };
   p.key('right');
@@ -358,10 +362,10 @@ function run() {
   p.answer('frigate/visits', { ok: true, visits: [visit(60, 'Ada', { delay: 1 })] });
   p.key('ok');
   vid = p.els.vid;
-  vid.duration = Infinity; vid.currentTime = 5.5; vid.videoWidth = 1280; vid.videoHeight = 720;
+  vid.duration = Infinity; vid.currentTime = 3; vid.videoWidth = 1280; vid.videoHeight = 720;
   vid.onloadeddata();
   around = p.one('fg-path').draws.filter(function (d) { return d[0] === 'strokeRect'; })[0];
-  assert.deepEqual(around.slice(1).map(Math.round), [336, 162, 96, 108]);
+  assert.deepEqual(around.slice(1).map(Math.round), [240, 162, 96, 108]);
 
   // Several events: one video after another.
   p = open(card(), ABOUT);
@@ -423,20 +427,20 @@ function run() {
   assert.ok(!p.up('fg-note'), 'not over the visits');
   console.log('  \u2713 who is there now, and a note about another camera');
 
-  /* Boxes: only where asked for, and not older than 6 s. */
-  function boxed(on, at) {
+  /* Boxes: only where asked for, and for the first 4 s. */
+  function boxed(on, from) {
     p = open(card(), { ok: true, cameras: 1, days: 14, boxes: on });
     p.els.cam.naturalWidth = 1280; p.els.cam.naturalHeight = 960;
-    p.answer('frigate/now', { ok: true, v: 2, here: [], note: null, boxes: [{ box: [0.5, 0.5, 0.75, 1], at: NOON / 1000 - at }] });
+    p.answer('frigate/now', { ok: true, v: 2, here: [], note: null, boxes: [{ box: [0.5, 0.5, 0.75, 1], at: NOON / 1000, from: NOON / 1000 - from }] });
     return p.find('fg-box');
   }
   assert.strictEqual(boxed(false, 0).length, 0);
-  assert.strictEqual(boxed(true, 6.5).length, 0, 'too old');
+  assert.strictEqual(boxed(true, 4.5).length, 0, 'shown long enough, still told of or not');
   var s = boxed(true, 0.5)[0].style;
   assert.deepEqual([s.left, s.top, s.width, s.height], ['960px', '540px', '360px', '540px'], 'on a 4:3 picture in the middle of the screen');
-  p.wait(5000);
-  assert.strictEqual(p.find('fg-box').length, 1, 'still there: told of every 5 s while nobody moves');
+  p.wait(3000);
+  assert.strictEqual(p.find('fg-box').length, 1);
   p.wait(600);
-  assert.strictEqual(p.find('fg-box').length, 0, 'gone once 6 s old');
-  console.log('  \u2713 boxes where asked for, dropped when old');
+  assert.strictEqual(p.find('fg-box').length, 0, 'gone after 4 s');
+  console.log('  \u2713 boxes where asked for, for the first moments');
 }

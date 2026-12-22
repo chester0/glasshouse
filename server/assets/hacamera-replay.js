@@ -14,7 +14,9 @@
   var FRAME_MS = 66;
   var TRAIL_S = 8;
   var MIN_POINTS = 3;
-  // The box stays this long after the last place known: by then they are gone.
+  // The box and the way they came show who it is at the start, then leave the picture clear.
+  var MARKS_S = 4;
+  // The box stays at most this long after the last place known: by then they are gone.
   var BOX_AFTER_S = 3;
   var MAX_WHOLE_BYTES = 48 * 1024 * 1024;
   // Frigate cuts a video without encoding it anew, so it starts at the last
@@ -93,7 +95,8 @@
       var at = ui.pictureOnScreen(video.videoWidth, video.videoHeight), scale = PATH_W / 1920;
       function x(share) { return (at.left + share * at.width) * scale; }
       function y(share) { return (at.top + share * at.height) * scale; }
-      var trail = path.length < MIN_POINTS ? [] : trailAt(path, time);
+      var over = !path.length || time > path[0][2] + MARKS_S;
+      var trail = over || path.length < MIN_POINTS ? [] : trailAt(path, time);
       g.lineWidth = 3;
       g.lineCap = 'round';
       for (var i = 1; i < trail.length; i++) {
@@ -103,7 +106,7 @@
         g.lineTo(x(trail[i][0]), y(trail[i][1]));
         g.stroke();
       }
-      var box = boxAt(path, time);
+      var box = over ? null : boxAt(path, time);
       tag.style.display = box ? 'block' : 'none';
       if (!box) return;
       var left = x(Math.max(0, box[0])), top = y(Math.max(0, box[1]));
