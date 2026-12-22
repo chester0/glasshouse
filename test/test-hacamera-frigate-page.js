@@ -408,7 +408,7 @@ function run() {
   assert.ok(!p.up('fg-note'), 'not over the visits');
   console.log('  \u2713 who is there now, and a note about another camera');
 
-  /* Boxes: only where asked for, and not older than 2 s. */
+  /* Boxes: only where asked for, and not older than 6 s. */
   function boxed(on, at) {
     p = open(card(), { ok: true, cameras: 1, days: 14, boxes: on });
     p.els.cam.naturalWidth = 1280; p.els.cam.naturalHeight = 960;
@@ -416,10 +416,12 @@ function run() {
     return p.find('fg-box');
   }
   assert.strictEqual(boxed(false, 0).length, 0);
-  assert.strictEqual(boxed(true, 2.5).length, 0, 'too old');
+  assert.strictEqual(boxed(true, 6.5).length, 0, 'too old');
   var s = boxed(true, 0.5)[0].style;
   assert.deepEqual([s.left, s.top, s.width, s.height], ['960px', '540px', '360px', '540px'], 'on a 4:3 picture in the middle of the screen');
-  p.wait(1600);
-  assert.strictEqual(p.find('fg-box').length, 0, 'gone once 2 s old');
+  p.wait(5000);
+  assert.strictEqual(p.find('fg-box').length, 1, 'still there: told of every 5 s while nobody moves');
+  p.wait(600);
+  assert.strictEqual(p.find('fg-box').length, 0, 'gone once 6 s old');
   console.log('  \u2713 boxes where asked for, dropped when old');
 }
