@@ -1,0 +1,73 @@
+/* What Frigate knows, over a camera watched full screen (hacamera-frigate.js,
+   hacamera-visits.js, hacamera-replay.js). Nothing smaller than 26 px: it is read
+   from the sofa. Only opacity and transforms move. */
+.frigate{display:none}
+.frigate.on{display:block;position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;overflow:hidden;pointer-events:none;
+  font-size:28px;line-height:1.3;color:#fff}
+.fg-line{position:absolute;right:64px;top:48px;height:48px;line-height:48px;white-space:pre;text-align:right}
+.fg-badge{display:none;padding:0 20px;border-radius:24px;background:rgba(18,18,20,.76);font-size:26px;font-weight:600;letter-spacing:.04em}
+.fg-badge.on{display:inline-block}
+.fg-badge.live:before{content:'';display:inline-block;width:14px;height:14px;margin-right:12px;border-radius:50%;background:#ff453a;vertical-align:2px}
+.fg-badge.replay:before{content:'';display:inline-block;margin-right:12px;border:9px solid transparent;border-left:14px solid #fff;border-right:0}
+.fg-badge.paused:before{content:'';display:inline-block;width:6px;height:18px;margin-right:12px;border:solid #fff;border-width:0 5px;box-sizing:content-box;vertical-align:-1px}
+.fg-here{display:none;margin-left:20px;padding:0 20px;border-radius:24px;background:rgba(18,18,20,.76)}
+.fg-here.on{display:inline-block}
+.fg-hint{position:absolute;left:0;right:0;bottom:44px;text-align:center;white-space:pre;font-size:26px;color:#e6e6e6;text-shadow:0 1px 6px #000,0 0 2px #000;
+  opacity:0;-webkit-transition:opacity .2s;transition:opacity .2s}
+.fg-hint.on{opacity:1}
+
+/* A new visit on another camera. */
+.fg-note,.fg-offer{position:absolute;right:64px;bottom:56px;padding:16px;border-radius:22px;background:rgba(24,25,27,.94);opacity:0;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-transition:opacity .2s;transition:opacity .2s}
+.fg-note.on,.fg-offer.on{opacity:1}
+.fg-note:empty,.fg-offer:empty{display:none}
+.fg-note-picture,.fg-offer-picture{width:216px;height:150px;margin-right:24px;border-radius:12px;object-fit:cover;background:#232528}
+.fg-note-words,.fg-offer-words{max-width:620px;padding-right:16px}
+.fg-note-title,.fg-offer-name{font-size:32px;font-weight:600}
+.fg-note-hint,.fg-offer-keys{margin-top:8px;font-size:26px;color:#c8c8c8;white-space:pre}
+
+.fg-box{position:absolute;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+
+/* The visits: who, their pictures, what Frigate wrote, the day. */
+.fg-visits{position:absolute;left:0;right:0;bottom:0;height:720px;opacity:0;visibility:hidden;
+  background:-webkit-linear-gradient(bottom,rgba(17,18,20,.96) 62%,rgba(17,18,20,0));background:linear-gradient(to top,rgba(17,18,20,.96) 62%,rgba(17,18,20,0));
+  -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
+.fg-visits.on{opacity:1;visibility:visible;-webkit-transition:opacity .2s;transition:opacity .2s}
+.fg-who{position:absolute;left:64px;top:96px;width:1130px;height:56px;overflow:hidden}
+.fg-who-list{position:relative;display:inline-block;white-space:nowrap;-webkit-transition:-webkit-transform .2s;transition:transform .2s}
+.fg-chip{display:inline-block;height:56px;line-height:56px;margin-right:12px;padding:0 26px;border-radius:28px;font-size:28px;color:#c8c8c8}
+.fg-chip.on{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+.fg-who.focus .fg-chip.on{background:#fff;color:#111}
+.fg-keys{position:absolute;right:64px;top:96px;line-height:56px;font-size:26px;color:#c8c8c8;white-space:pre}
+.fg-strip{position:absolute;left:0;top:170px;width:1920px;height:330px;overflow:hidden}
+.fg-tile{position:absolute;left:822px;top:36px;width:276px;opacity:.72;-webkit-transition:-webkit-transform .2s ease-out,opacity .2s;transition:transform .2s ease-out,opacity .2s}
+.fg-tile.chosen{opacity:1;z-index:1}
+.fg-picture{position:relative;height:172px;border-radius:14px;overflow:hidden;background:#232528}
+.fg-tile.chosen .fg-picture{box-shadow:0 0 0 3px #fff}
+.fg-picture img{display:block;width:100%;height:100%;object-fit:cover}
+.fg-tile-camera{position:absolute;left:0;right:0;bottom:0;padding:20px 12px 2px;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:-webkit-linear-gradient(bottom,rgba(0,0,0,.85),rgba(0,0,0,0));background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,0))}
+.fg-tile-live{height:100%;line-height:172px;text-align:center;font-size:34px;font-weight:600;letter-spacing:.06em}
+.fg-tile-name,.fg-tile-time{padding:0 4px;font-size:26px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-tile-name{margin-top:6px;font-weight:600}
+.fg-tile-time{color:#c8c8c8}
+.fg-words{position:absolute;left:260px;right:260px;top:498px;height:111px;font-size:28px;line-height:37px;text-align:center;overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.fg-words.quiet{color:#c8c8c8}
+.fg-day{position:absolute;left:64px;right:64px;top:634px;height:60px}
+.fg-day-name{position:absolute;left:0;top:-12px;width:210px;font-size:30px;font-weight:600;white-space:nowrap}
+.fg-bar{position:absolute;left:220px;right:30px;top:0;height:14px;border-radius:7px;background:rgba(255,255,255,.14)}
+.fg-mark{position:absolute;top:0;height:14px;min-width:5px;border-radius:2px;background:#ffb340}
+.fg-mark.known{background:#64b5f6}
+.fg-mark.animal{background:#7bc67e}
+.fg-cursor{position:absolute;top:-8px;width:4px;height:30px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #111}
+.fg-hour{position:absolute;top:22px;width:120px;margin-left:-60px;text-align:center;font-size:26px;line-height:32px;color:#c8c8c8}
+
+/* A visit's video. */
+.fg-path{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px}
+.fg-path.on{display:block}
+.fg-progress{display:none;position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.2)}
+.fg-progress.on{display:block}
+.fg-done{width:0;height:100%;background:#fff}
+.fg-message{display:none;position:absolute;left:0;right:0;top:500px;text-align:center;font-size:36px;text-shadow:0 1px 8px #000}
+.fg-message.on{display:block}

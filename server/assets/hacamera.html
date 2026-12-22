@@ -108,6 +108,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #card.watch{padding-bottom:30px}
 #card.full.watch{padding-bottom:0}
 </style>
+<link rel="stylesheet" href="/assets/hacamera-frigate.css">
 </head>
 <body>
 <div id="card" class="top-right">
@@ -126,6 +127,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 </div>
 <script src="/assets/hacamera-live.js"></script>
 <script src="/assets/hacamera-webrtc.js"></script>
+<script src="/assets/hacamera-visits.js"></script>
+<script src="/assets/hacamera-replay.js"></script>
+<script src="/assets/hacamera-frigate.js"></script>
 <script>
 /*
  * A Home Assistant camera (lib/hacamera.js) in a corner over the picture,
@@ -162,6 +166,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var keysFrom = 0;   // when the card starts taking keys
+  var frigate = null;
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -181,6 +186,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function current(cb) {
     request('GET', '/api/hacamera/current?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, cb);
+  }
+
+  // A question on the way to live video: one stopped meanwhile (stopLive) is dropped.
+  var liveRun = 0;
+  function askLive(what, cb, timeoutMs) {
+    var run = liveRun;
+    request('GET', '/api/hacamera/' + what + '?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+      if (run === liveRun) cb(j);
+    }, timeoutMs);
   }
 
   function hasText(card) {
@@ -203,6 +217,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     b.style.top = (pic.offsetTop + pad) + 'px';
   }
   function setLiveBadge(on) {
+    if (frigate) frigate.live(on);
     liveBadgeActive = !!(on && c && c.size !== 'full');
     var b = $('liveBadge');
     if (!b) return;
@@ -228,6 +243,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   }
   function stopLive() {
+    liveRun++;
     clearTimeout(liveWait);
     if (live) live.stop();
     live = null;
@@ -282,7 +298,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     if (!canCanvasRtc) return startHls(seq);
     liveTrying = true;
-    request('GET', '/api/hacamera/stream-types?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+    askLive('stream-types', function (j) {
       if (closing || !c || c.seq !== seq) return;
       var types = j && j.ok && j.types || [];
       if (types.indexOf('web_rtc') >= 0) {
@@ -312,7 +328,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var modernRtc = !!(RtcCtor && RtcCtor.prototype && typeof RtcCtor.prototype.addTransceiver === 'function');
     if (!RtcCtor && !allowHls) return;
     liveTrying = true;
-    request('GET', '/api/hacamera/stream-types?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+    askLive('stream-types', function (j) {
       if (closing || !c || c.seq !== seq) return;
       var types = j && j.ok && j.types || [];
       var hasHls = types.indexOf('hls') >= 0;
@@ -344,7 +360,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!shown && orElse && !closing && c && c.seq === seq) return orElse();
       liveOver();
     }
-    request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+    askLive('hls-start', function (j) {
       if (closing || !c || c.seq !== seq) return;
       if (!j || !j.ok || !j.url) return fail();
       var v = $('vid');
@@ -415,7 +431,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if ($('cam').style.display === 'none' && $('vid').style.display === 'block') return;
       fail();
     }, orElse ? WEBRTC_FIRST_MS : LIVE_WAIT_MS);
-    request('GET', '/api/hacamera/webrtc-config?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+    askLive('webrtc-config', function (j) {
       if (closing || !c || c.seq !== seq) return;
       var config = j && j.ok && j.config || {};
       // Chrome 53's webkitRTCPeerConnection throws Malformed RTCConfiguration
@@ -545,7 +561,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var CameraLive = window.CameraLive;
     if (!CameraLive || !CameraLive.available()) return startWebRtc(seq);
     liveTrying = true;
-    request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+    askLive('hls-start', function (j) {
       if (closing || !c || c.seq !== seq) return;
       // No HLS stream (a Ring live view, say): WebRTC where the TV has it.
       if (!j || !j.ok) return startWebRtc(seq);
@@ -673,6 +689,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(tick);
     clearInterval(check);
     document.body.className = '';
+    if (frigate) frigate.stop();
     stopCamera();
     // Left open a moment longer than the fade: a newer card's relaunch can
     // come just after this one's end was seen.
@@ -764,6 +781,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(c.focus || 0);
+    if (frigate) frigate.card(c);
     if (c.picture) startCamera(false);
     else { stopCamera(); $('cam').style.display = 'none'; }
     keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
@@ -778,8 +796,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Taken away from Home Assistant, or another card in its place.
   function stillShown() {
     if (answered || closing) return;
+    var asked = token;
     current(function (j) {
-      if (answered || closing || !j) return;
+      if (answered || closing || !j || asked !== token || (frigate && frigate.switching())) return;
       if (!j.card) return close();
       if (j.card.seq !== c.seq) return show(j.card);
       if ($('live').style.display !== 'block' && $('vid').style.display !== 'block') {
@@ -796,6 +815,24 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
+  // What Frigate knows, over a camera watched full screen (hacamera-frigate.js).
+  function shownSize() {
+    var canvas = $('live'), video = $('vid'), img = $('cam');
+    if (canvas.style.display === 'block') return { w: canvas.width, h: canvas.height };
+    if (video.style.display === 'block') return { w: video.videoWidth, h: video.videoHeight };
+    return { w: img.naturalWidth, h: img.naturalHeight };
+  }
+  if (window.CameraFrigate) {
+    frigate = window.CameraFrigate.create({
+      root: $('card'), video: $('vid'), request: request, pictureSize: shownSize, keepOpen: restartTime,
+      token: function () { return token; },
+      stopLive: function () { stopCamera(); $('cam').style.display = 'none'; },
+      startLive: function () { startCamera(false); },
+      title: function (name) { $('title').textContent = name || c.title || ''; },
+      take: function (newToken, card) { token = newToken; show(card); }
+    });
+  }
+
   // Keys the card would take, while it still ignores the remote ("keyDelay"):
   // swallowed, so Back neither dismisses it nor closes the app.
   function ignoringKeys(k) {
@@ -808,7 +845,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (k === KEY.back || k === KEY.backspace) { close(); e.preventDefault(); }
       return;
     }
-    if (ignoringKeys(k)) { e.preventDefault(); return; }
+    if (ignoringKeys(k) || (frigate && !answered && !closing && frigate.key(k))) { e.preventDefault(); return; }
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
