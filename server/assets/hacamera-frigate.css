@@ -64,6 +64,7 @@
 .fg-hour{position:absolute;top:22px;width:120px;margin-left:-60px;text-align:center;font-size:26px;line-height:32px;color:#c8c8c8}
 
 /* A visit's video. */
+.fg-clip{display:none;position:absolute;left:0;top:0;z-index:1;width:1920px;height:1080px;object-fit:contain;background:#000}
 .fg-path{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px}
 .fg-path.on{display:block}
 .fg-progress{display:none;position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.2)}

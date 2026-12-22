@@ -100,7 +100,9 @@
       setBadge: setBadge
     };
     var visits = window.CameraVisits.create(root, ui, { play: play, close: toLive });
-    var replay = window.CameraReplay.create(root, host.video, ui, { back: fromReplay });
+    // Under everything of Frigate's and the card's title, where the live picture is.
+    var clip = window.CameraClip && window.CameraClip.available() ? window.CameraClip.create(el('canvas', 'fg-clip', host.root)) : host.video;
+    var replay = window.CameraReplay.create(root, clip, ui, { back: fromReplay });
 
     /* ---- LIVE, and who is there ---- */
 

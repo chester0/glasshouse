@@ -75,7 +75,7 @@ assets/homebar-app/appinfo.json assets/homebar-app/index.html assets/homebar-app
 assets/homebar-app/assets/icon80.png assets/homebar-app/assets/icon130.png \
 assets/inputbar-app/assets/icon80.png assets/inputbar-app/assets/icon130.png \
 assets/ask-app/appinfo.json assets/ask-app/index.html assets/ask-app/packageinfo.json assets/ask.html \
-assets/hacamera-app/appinfo.json assets/hacamera-app/index.html assets/hacamera-app/packageinfo.json assets/hacamera.html assets/hacamera-live.js assets/hacamera-webrtc.js assets/hacamera-frigate.js assets/hacamera-visits.js assets/hacamera-replay.js assets/hacamera-frigate.css\
+assets/hacamera-app/appinfo.json assets/hacamera-app/index.html assets/hacamera-app/packageinfo.json assets/hacamera.html assets/hacamera-live.js assets/hacamera-clip.js assets/hacamera-webrtc.js assets/hacamera-frigate.js assets/hacamera-visits.js assets/hacamera-replay.js assets/hacamera-frigate.css\
 assets/habar-app/appinfo.json assets/habar-app/index.html assets/habar-app/packageinfo.json assets/habar.html \
 assets/settingsbar-app/appinfo.json assets/settingsbar-app/index.html assets/settingsbar-app/packageinfo.json assets/settingsbar.html \
 assets/saver-preview-qml-app/appinfo.json assets/saver-preview-qml-app/main.qml assets/saver-preview-qml-app/packageinfo.json \
