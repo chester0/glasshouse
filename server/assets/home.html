@@ -4890,6 +4890,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function onKeyDown(e) {
     guideTilePending = false;
+    wakeInFront();
     if (saverUp) {
       e.preventDefault();
       saverUp = false;
@@ -5259,6 +5260,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!preloaded) return;
     preloaded = false;
     preloadNavSounds();
+  }
+  /*
+   * A page reloaded for a new build just as Home came to the front (a G2,
+   * webOS 10.3) opened as a preload that was already showing: no
+   * visibilitychange or relaunch followed, and it stayed asleep, without its
+   * background and its Home Assistant row. The heartbeat or a key wakes it.
+   */
+  function wakeInFront() {
+    if (!preloaded || document.hidden) return;
+    wakeFromPreload();
+    returned('shown');
+    animRun();
+    syncHaPolling(true);
   }
 
   function reloadPage() {
@@ -6918,6 +6932,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         }
         rest(!!r.covered);
         saverUp = !!(r.covered && r.saver);
+        if (r.inFront && !r.covered) wakeInFront();
         if (r.saver) scheduleBeat(SAVER_BEAT_MS);
         // On a CX the first beat back can still name the app just left.
         // Recheck once so the wallpaper need not rest for the full five seconds.
