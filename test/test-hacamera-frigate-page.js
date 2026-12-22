@@ -148,7 +148,7 @@ function run() {
   function visit(ago, name, extra) {
     var start = NOON / 1000 - ago * 60;
     var v = { id: 'v' + ago, picture: 'p' + ago, name: name, camera: 'Yard', kind: 'known', start: start, end: start + 20, text: name + ' came by.',
-      clips: [{ id: 'c' + ago, start: start, end: start + 20, path: [[0.2, 0.5, start], [0.4, 0.5, start + 5], [0.6, 0.5, start + 10]] }] };
+      clips: [{ id: 'c' + ago, start: start, end: start + 20, path: [[0.2, 0.5, start, 0.1, 0.2], [0.4, 0.5, start + 5, 0.1, 0.2], [0.6, 0.5, start + 10, 0.1, 0.4]] }] };
     for (var k in extra) v[k] = extra[k];
     return v;
   }
@@ -289,8 +289,8 @@ function run() {
   vid.onloadeddata();
   assert.strictEqual(vid.style.display, 'block');
   assert.ok(/^REPLAY\s+Today 08:40:05$/.test(p.one('fg-badge').textContent), p.one('fg-badge').textContent);
-  var dot = p.one('fg-path').draws.filter(function (d) { return d[0] === 'arc'; })[0];
-  assert.deepEqual([Math.round(dot[1]), Math.round(dot[2])], [384, 270], 'the dot is where they were 5 s into the visit');
+  var around = p.one('fg-path').draws.filter(function (d) { return d[0] === 'strokeRect'; })[0];
+  assert.deepEqual(around.slice(1).map(Math.round), [336, 162, 96, 108], 'the box is where they were 5 s into the visit');
   // Skipping: within what the player can reach, else with the whole video taken.
   vid.seekable = { length: 1, start: function () { return 0; }, end: function () { return 60; } };
   p.key('right');
@@ -368,6 +368,12 @@ function run() {
   assert.strictEqual(leadOf(clip, 21), 1.5);
   assert.strictEqual(leadOf(clip, 30), 5, 'five before and after');
   assert.strictEqual(leadOf(clip, 12), 0, 'recordings missing');
+  var boxAt = p.window.CameraReplay.boxAt, sized = [[0.2, 0.5, 100, 0.1, 0.2], [0.4, 0.5, 110, 0.1, 0.4]];
+  function rounded(b) { return b && b.map(function (v) { return Math.round(v * 100) / 100; }); }
+  assert.deepEqual(rounded(boxAt(sized, 105)), [0.25, 0.2, 0.1, 0.3], 'between two places, and two sizes');
+  assert.deepEqual(rounded(boxAt(sized, 112)), [0.35, 0.1, 0.1, 0.4]);
+  assert.ok(!boxAt(sized, 99) && !boxAt(sized, 114) && !boxAt([], 105), 'none before, once gone, or of no path');
+  assert.ok(!boxAt([[0.2, 0.5, 100]], 100), 'none where Frigate gave no box');
   var trailAt = p.window.CameraReplay.trailAt, way = [[0, 0, 100], [0.5, 0, 110], [1, 0, 120]];
   assert.deepEqual(trailAt(way, 99), []);
   assert.deepEqual(trailAt(way, 114), [[0.3, 0, 106], [0.5, 0, 110], [0.7, 0, 114]], 'the last 8 s of the way');

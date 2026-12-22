@@ -69,6 +69,42 @@ function readPath(data) {
   return points.filter(function (p, i) { return i % every === 0 || i === points.length - 1; });
 }
 
+/*
+ * Frigate keeps one box of an event, its best picture's, and the way the foot
+ * of it went. How tall somebody is there depends on how far away they are, so
+ * on how low in the picture they stand: the middle line through the events of
+ * one camera and one kind, [slope, height at the top], or null of too few.
+ */
+var FEW = 8, MOST = 100, CUT_OFF = 0.98, APART = 0.05;
+function middle(list) { return list.sort(function (a, b) { return a - b; })[Math.floor(list.length / 2)]; }
+function growth(events) {
+  var seen = events.filter(function (e) { return e.box && e.box[1] + e.box[3] < CUT_OFF; }).slice(0, MOST);
+  if (seen.length < FEW) return null;
+  var slopes = [];
+  function foot(e) { return e.box[1] + e.box[3]; }
+  seen.forEach(function (a, i) {
+    for (var j = i + 1; j < seen.length; j++) {
+      var apart = foot(seen[j]) - foot(a);
+      if (Math.abs(apart) > APART) slopes.push((seen[j].box[3] - a.box[3]) / apart);
+    }
+  });
+  if (!slopes.length) return null;
+  var slope = middle(slopes);
+  return [slope, middle(seen.map(function (e) { return e.box[3] - slope * foot(e); }))];
+}
+// The path's points with the box's width and height at each: [x, y, time, w, h].
+var LEAST_TALL = 0.03, LEAST_TIMES = 0.4, MOST_TIMES = 2.5;
+function withSizes(e, line) {
+  if (!e.box) return e.path;
+  function tall(y) { return Math.max(LEAST_TALL, line[0] * y + line[1]); }
+  var own = line ? tall(Math.min(1, e.box[1] + e.box[3])) : 1;
+  return e.path.map(function (p) {
+    var times = line ? Math.max(LEAST_TIMES, Math.min(MOST_TIMES, tall(p[1]) / own)) : 1;
+    return [p[0], p[1], p[2], round(e.box[2] * times, 3), round(e.box[3] * times, 3)];
+  });
+}
+function sharesBox(b) { return Array.isArray(b) && b.length === 4 && b.every(unit) && b[2] > 0 && b[3] > 0 ? b : null; }
+
 // The first sentences of a description, up to TEXT_CHARS.
 function firstSentences(text) {
   var t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -95,7 +131,8 @@ function readEvent(e) {
     clip: e.has_clip === true,
     score: Number(data.score || data.top_score || e.top_score) || 0,
     text: firstSentences(said.replace(FIRST_WORD, '')),
-    path: readPath(data.path_data)
+    path: readPath(data.path_data),
+    box: sharesBox(data.box)
   };
 }
 
@@ -118,16 +155,18 @@ function parseJson(v) {
 }
 
 // The events' videos in order, without one that lies inside another.
-function clipsOf(events) {
+function clipsOf(events, lines) {
   var until = 0;
   return events.filter(function (e) {
     if (e.end <= until) return false;
     until = e.end;
     return true;
-  }).map(function (e) { return { id: e.id, start: e.start, end: e.end, path: e.path }; });
+  }).map(function (e) {
+    return { id: e.id, start: e.start, end: e.end, path: withSizes(e, lines && lines[e.camera + ' ' + e.label]) };
+  });
 }
 
-function visitOf(events) {
+function visitOf(events, lines) {
   var best = events[0], text = '', textScore = -1, names = [], end = 0;
   events.forEach(function (e) {
     if (e.score > best.score) best = e;
@@ -137,13 +176,14 @@ function visitOf(events) {
   });
   return {
     id: events[0].id, camera: events[0].camera, label: events[0].label, name: names.join(', '),
-    start: events[0].start, end: end, picture: best.id, text: text, clips: clipsOf(events)
+    start: events[0].start, end: end, picture: best.id, text: text, clips: clipsOf(events, lines)
   };
 }
 
 // Events, in any order, as visits, the oldest first. One that is not over, or
-// has no clip, is left out: there is nothing to play yet.
-function group(events) {
+// has no clip, is left out: there is nothing to play yet. lines: growth() by
+// camera and kind ('yard person'), where it is known.
+function group(events, lines) {
   var open = {}, groups = [];
   events.filter(function (e) { return e.clip && e.end > 0; }).sort(function (a, b) { return a.start - b.start; })
     .forEach(function (e) {
@@ -156,7 +196,7 @@ function group(events) {
       g.events.push(e);
       g.end = Math.max(g.end, e.end);
     });
-  return groups.map(function (g) { return visitOf(g.events); });
+  return groups.map(function (g) { return visitOf(g.events, lines); });
 }
 
 function boxIn(after) {
@@ -202,5 +242,6 @@ module.exports = {
   readEvents: readEvents,
   group: group,
   detectSize: detectSize,
-  readBox: readBox
+  readBox: readBox,
+  growth: growth
 };
