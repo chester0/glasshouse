@@ -8,7 +8,7 @@
  * TV's own browser runs it.
  */
 (function () {
-  var HIDE_MS = 8000;
+  var HIDE_MS = 20000;   // long enough to read a description
   var WHO_MS = 300;        // the choices are gone through faster than read
   var ASK_MS = 20000;      // Home Assistant reads a busy day from Frigate's database
   var CHOICES_ASK_MS = 60000;

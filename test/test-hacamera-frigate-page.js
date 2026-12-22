@@ -196,7 +196,7 @@ function run() {
   assert.strictEqual(p.waiting('frigate/switch').length, 0, 'one camera: nowhere to go');
   console.log('  \u2713 Up and Down go to the other cameras without closing the page');
 
-  /* Left: the visits, the newest chosen; back a day at a time; away after 8 s. */
+  /* Left: the visits, the newest chosen; back a day at a time; away after 20 s. */
   p = open(card(), ABOUT);
   p.key('left');
   assert.ok(p.up('fg-visits') && !p.up('fg-hint'));
@@ -222,10 +222,10 @@ function run() {
   assert.strictEqual(p.find('fg-mark').length, 4);
   assert.ok(p.find('fg-tile').length <= 7, 'only the pictures on the strip');
   p.key('right');
-  p.wait(7900);
+  p.wait(19900);
   assert.ok(p.up('fg-visits'));
   p.wait(200);
-  assert.ok(!p.up('fg-visits'), 'gone 8 s after the last key');
+  assert.ok(!p.up('fg-visits'), 'gone 20 s after the last key');
   assert.strictEqual(p.find('fg-tile').length, 0, 'its pictures too');
   p.key('right');
   p.answer('frigate/visits', { ok: true, visits: [ada] });
@@ -237,7 +237,7 @@ function run() {
   assert.ok(!p.up('fg-visits') && p.waiting('answer').length === 0, 'Back: to live');
   p.key('back');
   assert.strictEqual(p.waiting('answer').length, 1, 'Back again closes');
-  console.log('  \u2713 the visits: the newest first, back a day at a time, away after 8 s');
+  console.log('  \u2713 the visits: the newest first, back a day at a time, away after 20 s');
 
   /* Nobody for days, and an answer that fails. */
   p = open(card(), ABOUT);

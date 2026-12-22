@@ -240,6 +240,10 @@ var adas = get('visits', { token: token, from: day.from, to: day.to, who: 'name:
 assert.deepEqual(adas.map(function (v) { return v.camera; }), ['Front gate', 'Drive'], 'on all listed cameras, by name');
 var clover = get('visits', { token: token, from: day.from, to: day.to, who: 'kind:rabbit' }).visits;
 assert.deepEqual(clover.map(function (v) { return [v.name, v.kind]; }), [['Clover', 'animal']]);
+events.push(ev(-2000, 'gate', { label: 'dog', data: { score: 0.7, description: 'Rabbit. It sits.' } }));
+clover = get('visits', { token: token, from: day.from, to: day.to, who: 'kind:rabbit' }).visits;
+assert.deepEqual(clover.map(function (v) { return v.camera; }).sort(), ['Front gate', 'Yard'], 'one the description made a rabbit too');
+events.pop();
 var all = get('visits', { token: token, from: day.from, to: day.to }).visits;
 assert.deepEqual(all.map(function (v) { return [v.name, v.kind]; }), [['', 'person'], ['Clover', 'animal']]);
 console.log('  \u2713 the choices come from the last days\' events, on every listed camera');
