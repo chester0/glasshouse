@@ -21,6 +21,12 @@ var PERSON = 'person';
 var ANIMALS = ['bear', 'bird', 'cat', 'cow', 'deer', 'dog', 'elephant', 'fox', 'giraffe', 'goat', 'horse',
   'rabbit', 'raccoon', 'sheep', 'skunk', 'squirrel', 'zebra'];
 
+// A description may start with one word and a full stop that says what is really
+// in the picture ("Rabbit. It sits by the wall."). It outweighs the kind that
+// Frigate's detector gave; Nothing is no visit at all.
+var FIRST_WORD = /^(Person|Dog|Rabbit|Cat|Bird|Animal|Nothing|Unclear)\.(?:\s+|$)/;
+var NOTHING = 'nothing';
+
 function isId(id) { return typeof id === 'string' && ID.test(id); }
 
 // The kinds shown: persons, animals, and what the owner named.
@@ -74,16 +80,21 @@ function firstSentences(text) {
 
 function readEvent(e) {
   var data = e.data && typeof e.data === 'object' ? e.data : {};
+  var said = String(data.description || '').replace(/\*\*/g, '').replace(/^\s+/, '');
+  var word = (FIRST_WORD.exec(said) || ['', ''])[1].toLowerCase();
+  var name = nameIn(e.sub_label);
+  // A recognised face stays that person, whatever was said.
+  var label = !name && (word === PERSON || word === NOTHING || ANIMALS.indexOf(word) !== -1) ? word : e.label;
   return {
     id: e.id,
     camera: e.camera,
-    label: e.label,
-    name: nameIn(e.sub_label),
+    label: label,
+    name: name,
     start: e.start_time,
     end: typeof e.end_time === 'number' ? e.end_time : 0,
     clip: e.has_clip === true,
     score: Number(data.score || data.top_score || e.top_score) || 0,
-    text: firstSentences(data.description),
+    text: firstSentences(said.replace(FIRST_WORD, '')),
     path: readPath(data.path_data)
   };
 }
@@ -98,7 +109,7 @@ function readEvents(answer, cameras, names) {
   return (Array.isArray(list) ? list : []).filter(function (e) {
     return !!e && isId(e.id) && cameras.indexOf(e.camera) !== -1 && shown.indexOf(e.label) !== -1 &&
       typeof e.start_time === 'number';
-  }).map(readEvent);
+  }).map(readEvent).filter(function (e) { return e.label !== NOTHING; });
 }
 
 function parseJson(v) {

@@ -291,7 +291,8 @@ function queryFor(s, who) {
   if (!choices.list.some(function (c) { return c.who === who; })) return null;
   all.cameras = listedNames();
   if (who.indexOf('name:') === 0) all.sub_labels = [who.slice(5)];
-  else all.labels = [who.slice(5)];
+  // Every kind is asked for: a description may have made a dog a rabbit.
+  else all.kind = who.slice(5);
   return all;
 }
 
@@ -301,9 +302,11 @@ function visitsBetween(s, who, from, to, answer) {
   if (!query || !(from > 0 && to > from && to - from <= DAY_S + 2 * 3600) || from < nowS() - (DAYS + 2) * DAY_S) {
     return answer({ ok: false, error: 'not a day or choice to look at' });
   }
-  var events = [];
+  var events = [], kind = query.kind;
+  delete query.kind;
   fetchEvents(query, from - MARGIN_S, to + MARGIN_S, function (more) { events = events.concat(more); }, function (err) {
     if (err) return answer({ ok: false, error: err });
+    if (kind) events = events.filter(function (e) { return e.label === kind; });
     answer({ ok: true, visits: visits.group(events).filter(function (v) {
       return v.start >= from && v.start < to;
     }).map(function (v) { return forPage(s, v); }) });

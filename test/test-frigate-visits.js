@@ -42,6 +42,23 @@ assert.deepEqual(read([raw(0, 5, { camera: undefined })]), []);
 assert.strictEqual(visits.isId('1700000000.123456-k3j9sa'), true);
 console.log('  \u2713 events of a camera that is not listed, or with an id that is not Frigate\'s, are dropped');
 
+// A description's first word outweighs the detector's kind, and is not shown.
+function said(text, extra) {
+  extra = extra || {};
+  extra.data = { score: 0.7, description: text };
+  return read([raw(0, 5, extra)])[0];
+}
+var sitting = said('Rabbit. It sits by the **wall**.', { label: 'dog' });
+assert.deepEqual([sitting.label, sitting.text], ['rabbit', 'It sits by the wall.']);
+assert.strictEqual(said('Nothing. A white stone on the path.', { label: 'rabbit' }), undefined);
+assert.strictEqual(said('Person. They carry a bag.', { label: 'cat' }).label, 'person');
+var ada = said('Nothing. An empty path.', { sub_label: 'Ada' });
+assert.deepEqual([ada.label, ada.name], ['person', 'Ada'], 'a recognised face outweighs any word');
+['Unclear. Too dark.', 'Animal. Small and dark.', 'A person walks by.'].forEach(function (text) {
+  assert.strictEqual(said(text, { label: 'cat' }).label, 'cat', text);
+});
+console.log('  \u2713 a description\'s first word corrects the kind');
+
 // Persons and animals; a car is neither, a kind the owner named is.
 assert.deepEqual(read([raw(0, 5, { label: 'car' })]), []);
 assert.strictEqual(read([raw(0, 5, { label: 'dog' })]).length, 1);
