@@ -288,6 +288,8 @@ function run() {
   vid.duration = Infinity; vid.currentTime = 6.5; vid.videoWidth = 1280; vid.videoHeight = 720;
   vid.onloadeddata();
   assert.strictEqual(vid.style.display, 'block');
+  assert.ok(p.up('fg-caption') && /^Ada \u00b7 11:00\|Ada came by\.$|^Bo \u00b7 08:40\|Bo came by\.$/.test(p.one('fg-caption').textContent), p.one('fg-caption').textContent);
+  assert.ok(p.one('fg-tag').textContent === 'Bo' && p.one('fg-tag').style.display === 'block', 'the box says who');
   assert.ok(/^REPLAY\s+Today 08:40:05$/.test(p.one('fg-badge').textContent), p.one('fg-badge').textContent);
   var around = p.one('fg-path').draws.filter(function (d) { return d[0] === 'strokeRect'; })[0];
   assert.deepEqual(around.slice(1).map(Math.round), [336, 162, 96, 108], 'the box is where they were 5 s into the visit');
@@ -350,6 +352,17 @@ function run() {
   assert.strictEqual(p.els.title.textContent, 'Door');
   console.log('  \u2713 a video that fails says so and goes back; another card takes over');
 
+  // Frigate's times behind the camera's recordings: the box a second further on.
+  p = open(card(), ABOUT);
+  p.key('left');
+  p.answer('frigate/visits', { ok: true, visits: [visit(60, 'Ada', { delay: 1 })] });
+  p.key('ok');
+  vid = p.els.vid;
+  vid.duration = Infinity; vid.currentTime = 5.5; vid.videoWidth = 1280; vid.videoHeight = 720;
+  vid.onloadeddata();
+  around = p.one('fg-path').draws.filter(function (d) { return d[0] === 'strokeRect'; })[0];
+  assert.deepEqual(around.slice(1).map(Math.round), [336, 162, 96, 108]);
+
   // Several events: one video after another.
   p = open(card(), ABOUT);
   p.key('left');
@@ -368,6 +381,8 @@ function run() {
   assert.strictEqual(leadOf(clip, 21), 1.5);
   assert.strictEqual(leadOf(clip, 30), 5, 'five before and after');
   assert.strictEqual(leadOf(clip, 12), 0, 'recordings missing');
+  assert.strictEqual(leadOf({ start: 100, end: 120, cut: 119.5 }, 22), 2.5, 'told the exact end');
+  assert.strictEqual(leadOf({ start: 100, end: 120, cut: 119.5 }, 10), 0, 'part of it missing');
   var boxAt = p.window.CameraReplay.boxAt, sized = [[0.2, 0.5, 100, 0.1, 0.2], [0.4, 0.5, 110, 0.1, 0.4]];
   function rounded(b) { return b && b.map(function (v) { return Math.round(v * 100) / 100; }); }
   assert.deepEqual(rounded(boxAt(sized, 105)), [0.25, 0.2, 0.1, 0.3], 'between two places, and two sizes');

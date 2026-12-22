@@ -26,10 +26,14 @@
   var END_CUT_S = 0.5;
   // Half the screen's size: the path is drawn 15 times a second.
   var PATH_W = 960, PATH_H = 540;
+  var TAG_W = 320, TAG_H = 44;
 
   // How long the video runs before its event starts.
   function leadOf(clip, length) {
     if (!isFinite(length) || !(length > 0)) return LEAD_S;
+    // Its exact end, once known; part of it missing puts that before its start.
+    var exact = clip.cut ? length - (clip.cut - clip.start) : -1;
+    if (exact >= 0) return exact;
     return Math.max(0, Math.min(LEAD_MAX_S, length - (clip.end - clip.start) + END_CUT_S));
   }
   // Where on the path somebody is at that time, between the two points around it.
@@ -61,6 +65,8 @@
   function create(parent, video, ui, told) {
     var KEY = ui.KEY, el = ui.el, t = ui.t;
     var canvas = el('canvas', 'fg-path', parent);
+    var tag = el('div', 'fg-tag', parent);
+    var caption = el('div', 'fg-caption', parent);
     var progress = el('div', 'fg-progress', parent);
     var done = el('div', 'fg-done', progress);
     var message = el('div', 'fg-message', parent);
@@ -98,6 +104,7 @@
         g.stroke();
       }
       var box = boxAt(path, time);
+      tag.style.display = box ? 'block' : 'none';
       if (!box) return;
       var left = x(Math.max(0, box[0])), top = y(Math.max(0, box[1]));
       var width = x(Math.min(1, box[0] + box[2])) - left, height = y(Math.min(1, box[1] + box[3])) - top;
@@ -108,6 +115,9 @@
       g.strokeStyle = '#fff';
       g.lineWidth = 2;
       g.strokeRect(left, top, width, height);
+      // The name over the box, or in it at the top of the screen.
+      tag.style.left = Math.round(Math.max(0, Math.min(1920 - TAG_W, left / scale))) + 'px';
+      tag.style.top = Math.round(top / scale < TAG_H ? top / scale + 4 : top / scale - TAG_H) + 'px';
     }
     function drawProgress() {
       var all = 0, before = 0;
@@ -117,12 +127,22 @@
       });
       done.style.width = Math.min(100, (before + (video.currentTime || 0)) / all * 100).toFixed(2) + '%';
     }
+    // What the video is of: who, and what Frigate wrote about it.
+    function drawCaption() {
+      caption.textContent = '';
+      el('div', 'fg-caption-who', caption).textContent = ui.who(visit.name) + ' \u00b7 ' + ui.clock(visit.start);
+      if (visit.text) el('div', 'fg-caption-text', caption).textContent = visit.text;
+      caption.className = 'fg-caption on';
+      tag.textContent = ui.who(visit.name);
+      tag.style.display = 'none';
+    }
     function draw() {
       var time = timeShown();
       ui.setBadge(paused ? 'paused' : 'replay', (paused ? t('frigate.paused', 'PAUSED') : t('frigate.replay', 'REPLAY')) +
         '   ' + ui.dayName(time) + ' ' + ui.clock(time, true));
       drawProgress();
-      drawPath(time);
+      // Frigate's times run a little behind its recordings'.
+      drawPath(time + (visit.delay || 0));
     }
     function keepDrawing(on) {
       clearInterval(frames);
@@ -176,6 +196,8 @@
       canvas.className = 'fg-path on';
       draw();
       load(ui.videoUrl(current().id), at || 0);
+      var playing = current();
+      if (!playing.cut) ui.ask('cut', { id: playing.id, end: playing.end }, function (j) { if (j && j.ok) playing.cut = j.cut; });
     }
     function ended() {
       if (clip + 1 < visit.clips.length) return startClip(clip + 1);
@@ -190,6 +212,7 @@
       empty();
       failed = true;
       canvas.className = 'fg-path';
+      tag.style.display = 'none';
       say(t('frigate.playFailed', 'This video could not be played.'));
       timer = setTimeout(leave, FAILED_MS);
     }
@@ -267,6 +290,8 @@
       canvas.width = canvas.height = 0;
       canvas.className = 'fg-path';
       progress.className = 'fg-progress';
+      caption.className = 'fg-caption';
+      tag.style.display = 'none';
       message.className = 'fg-message';
       offer.className = 'fg-offer';
       offer.textContent = '';
@@ -285,6 +310,7 @@
         next = after;
         canvas.width = PATH_W;
         canvas.height = PATH_H;
+        drawCaption();
         startClip(0);
       },
       stop: stop,

@@ -67,6 +67,13 @@
 .fg-clip{display:none;position:absolute;left:0;top:0;z-index:1;width:1920px;height:1080px;object-fit:contain;background:#000}
 .fg-path{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px}
 .fg-path.on{display:block}
+.fg-tag{display:none;position:absolute;max-width:320px;height:40px;line-height:40px;padding:0 14px;box-sizing:border-box;border-radius:6px;background:#fff;color:#111;
+  font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-caption{display:none;position:absolute;left:0;right:0;bottom:0;padding:110px 64px 40px;
+  background:-webkit-linear-gradient(bottom,rgba(17,18,20,.88),rgba(17,18,20,0));background:linear-gradient(to top,rgba(17,18,20,.88),rgba(17,18,20,0))}
+.fg-caption.on{display:block}
+.fg-caption-who{font-size:36px;line-height:44px;font-weight:600}
+.fg-caption-text{max-width:1400px;margin-top:6px;font-size:28px;line-height:37px;max-height:111px;overflow:hidden}
 .fg-progress{display:none;position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.2)}
 .fg-progress.on{display:block}
 .fg-done{width:0;height:100%;background:#fff}
