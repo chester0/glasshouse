@@ -9,3 +9,7 @@ declare var I18N: { lang(): string } | undefined;
 // ha-card.js: the entity card Glasshouse Home and the Home Assistant bar open on a tile.
 interface Window { HaCard: { create(o: any): any, valueText(h: any): string } }
 declare var HaCard: Window['HaCard'];
+interface Window { HaCard: { create(o: any): any } }
+
+// hacamera-frigate.js and the two it brings up, over a camera watched full screen.
+interface Window { CameraFrigate: any; CameraVisits: any; CameraReplay: any }

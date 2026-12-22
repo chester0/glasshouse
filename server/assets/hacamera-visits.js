@@ -168,12 +168,12 @@
     }
     function drawWho() {
       whoList.textContent = '';
-      var chip = null;
-      (choices || [choiceNow()]).forEach(function (c, i) {
+      var chips = (choices || [choiceNow()]).map(function (c, i) {
         var e = el('div', 'fg-chip' + (i === choice ? ' on' : ''), whoList);
         e.textContent = c.name;
-        if (i === choice) chip = e;
+        return e;
       });
+      var chip = chips[choice];
       whoRow.className = 'fg-who' + (onWho ? ' focus' : '');
       var past = Math.max(0, chip.offsetLeft + chip.offsetWidth - whoRow.offsetWidth);
       whoList.style.webkitTransform = whoList.style.transform = 'translateX(' + -past + 'px)';
