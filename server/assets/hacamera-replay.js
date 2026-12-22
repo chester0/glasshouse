@@ -1,6 +1,6 @@
 /*
- * A visit's video, full screen in the page's <video> (hacamera-frigate.js
- * starts it, the live stream stopped): REPLAY and the time it shows in place
+ * A visit's video, full screen: hacamera-clip.js draws it, or the page's
+ * <video> plays it on a TV without WebCodecs (hacamera-frigate.js starts it, the live stream stopped): REPLAY and the time it shows in place
  * of LIVE, a thin line for how far it is, and the path Frigate saw walked,
  * drawn over it in step. A visit of several events plays their videos one
  * after another. Strict ES5: the TV's own browser runs it.
