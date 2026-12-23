@@ -45,6 +45,6 @@ plain.wake();
 assert.deepEqual(plain.calls, [], 'a page opened as usual is left alone');
 
 assert.ok(/if \(r\.inFront && !r\.covered\) wakeInFront\(\);/.test(src), 'the heartbeat wakes it');
-assert.ok(/function onKeyDown\(e\) \{\s+guideTilePending = false;\s+wakeInFront\(\);/.test(src), 'and a key does');
+assert.ok(/function onKeyDown\(e\) \{\s+guideTilePending = '';\s+wakeInFront\(\);/.test(src), 'and a key does');
 console.log('  \u2713 a page loaded as a preload while on the screen wakes up');
 console.log('test-home-wake.js: all passed');
