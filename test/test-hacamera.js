@@ -309,7 +309,20 @@ assert.deepEqual(vetoes, [['com.webos.service.tvpower/power/responseScreenSaverR
 assert.strictEqual(holds[0].stopped, false);
 haCamera.close();
 assert.strictEqual(holds[0].stopped, true, 'closing the card lets the screen saver start again');
-haCamera.init({ busSubscribe: null });
+// Another camera in the same page: the old card's hold goes once, the new card's once.
+holds = [];
+var ended = [];
+haCamera.init({ onEnd: function (t) { ended.push(t); } });
+haCamera.watch('camera.street', 'Street', true, function () {});
+var first = tok();
+var other = haCamera.watchOther(first, 'camera.yard', 'Yard');
+haCamera.current(other);
+assert.deepEqual(ended, [first], 'the card left is told of once');
+assert.deepEqual(holds.map(function (h) { return h.stopped; }), [true, false]);
+haCamera.close();
+assert.deepEqual(holds.map(function (h) { return h.stopped; }), [true, true]);
+assert.deepEqual(ended, [first, other]);
+haCamera.init({ busSubscribe: null, onEnd: function () {} });
 console.log('  \u2713 the screen saver waits while a camera is up');
 
 // The TV closes an overlay after two minutes without a press: the limit is

@@ -91,6 +91,7 @@ function run() {
     scripts.concat(inline).forEach(function (s) { vm.runInNewContext(s, context); });
 
     p.window = win;
+    p.body = context.document.body;
     p.waiting = function (what) { return p.asks.filter(function (x) { return !x.answered && !x.aborted && x.url.indexOf('/api/hacamera/' + what) === 0; }); };
     p.answer = function (what, body) {
       var x = p.waiting(what)[0];
@@ -172,6 +173,15 @@ function run() {
   away.answer('frigate/about', ABOUT);
   assert.ok(away.up('frigate'), 'there once Home Assistant is');
   console.log('  \u2713 without Frigate, and on other cards, the page is as it was');
+
+  /* An arrow Frigate takes still brings back a name that was rested. */
+  var rested = open(card({ video: false }), ABOUT);
+  rested.els.cam.onload();   // the spinner down: the name may rest
+  rested.wait(6000);
+  assert.strictEqual(rested.body.className, 'on rest', 'left alone');
+  assert.ok(rested.key('up'), 'Frigate takes it');
+  assert.strictEqual(rested.body.className, 'on', 'and the name is back');
+  console.log('  \u2713 an arrow Frigate takes brings the name back');
 
   /* Up and Down: another camera, in the same page. */
   var p = open(card(), ABOUT);
