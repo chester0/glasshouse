@@ -313,6 +313,36 @@ assert.ok(limit > 600000);
 haCamera.close();
 assert.strictEqual(limit, 120000);
 console.log('  \u2713 a camera being watched is not closed by the TV');
+// Another app opened over the camera closes its page without a word: both are
+// given back after a few seconds, and taken again if the page asks again.
+holds = [];
+haCamera.init({ busSubscribe: function (uri, payload, onMessage) {
+  var held = { stopped: false };
+  holds.push(held);
+  return { stop: function () { held.stopped = true; } };
+} });
+function silences() { return timers.filter(function (t) { return t.ms === 5000; }); }
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(silences().length, 0, 'a page still opening is not silent');
+haCamera.current(tok());
+haCamera.current(tok());
+assert.strictEqual(silences().length, 1, 'each word from the page starts the wait again');
+assert.strictEqual(holds[0].stopped, false);
+silences()[0].fn();
+assert.strictEqual(holds[0].stopped, true, 'the screen saver may start again');
+assert.strictEqual(limit, 120000, 'and the TV has its own limit back');
+assert.strictEqual(haCamera.busy(), false, 'no card is in the way of a question');
+assert.ok(haCamera.current(tok()), 'the card itself still stands');
+assert.strictEqual(holds.length, 2, 'a page heard again holds the screen saver again');
+assert.strictEqual(holds[1].stopped, false);
+assert.ok(limit > 600000);
+assert.strictEqual(haCamera.busy(), true);
+haCamera.close();
+assert.strictEqual(holds[1].stopped, true);
+assert.strictEqual(limit, 120000);
+haCamera.init({ busSubscribe: null });
+console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
+
 // A polite card never takes the place of a camera the viewer is watching.
 haCamera.init({ luna: function (uri, params, cb) { cb({ returnValue: true }); } });
 haCamera.watch('camera.street', 'Street', true, function () {});
@@ -353,35 +383,5 @@ haCamera.warm();
 assert.strictEqual(started(), 3);
 Date.now = realNow;
 console.log('  \u2713 the camera app is started ahead of the card');
-
-// Another app opened over the camera closes its page without a word: both are
-// given back after a few seconds, and taken again if the page asks again.
-holds = [];
-haCamera.init({ busSubscribe: function (uri, payload, onMessage) {
-  var held = { stopped: false };
-  holds.push(held);
-  return { stop: function () { held.stopped = true; } };
-} });
-function silences() { return timers.filter(function (t) { return t.ms === 5000; }); }
-haCamera.watch('camera.street', 'Street', true, function () {});
-assert.strictEqual(silences().length, 0, 'a page still opening is not silent');
-haCamera.current(tok());
-haCamera.current(tok());
-assert.strictEqual(silences().length, 1, 'each word from the page starts the wait again');
-assert.strictEqual(holds[0].stopped, false);
-silences()[0].fn();
-assert.strictEqual(holds[0].stopped, true, 'the screen saver may start again');
-assert.strictEqual(limit, 120000, 'and the TV has its own limit back');
-assert.strictEqual(haCamera.busy(), false, 'no card is in the way of a question');
-assert.ok(haCamera.current(tok()), 'the card itself still stands');
-assert.strictEqual(holds.length, 2, 'a page heard again holds the screen saver again');
-assert.strictEqual(holds[1].stopped, false);
-assert.ok(limit > 600000);
-assert.strictEqual(haCamera.busy(), true);
-haCamera.close();
-assert.strictEqual(holds[1].stopped, true);
-assert.strictEqual(limit, 120000);
-haCamera.init({ busSubscribe: null });
-console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');
